@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laboratório de Buffon | A Descoberta do π por Simulação</title>
+    <script>
+        window.MathJax = {
+            tex: { inlineMath: [['$', '$'], ['\\(', '\\)']] },
+            svg: { fontCache: 'global' }
+        };
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #eef2f5;
+            color: #1a2a3a;
+        }
+
+        /* Header profissional */
+        .main-header {
+            background: linear-gradient(135deg, #0f2b3d 0%, #1a3a4f 100%);
+            color: white;
+            padding: 2rem 2rem 1.5rem;
+            text-align: center;
+            border-bottom: 4px solid #2ecc71;
+        }
+
+        .main-header h1 {
+            font-size: 2rem;
+            letter-spacing: -0.5px;
+            margin-bottom: 0.75rem;
+        }
+
+        .main-header p {
+            font-size: 1rem;
+            opacity: 0.9;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .badge-strip {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            margin-top: 1.2rem;
+            flex-wrap: wrap;
+        }
+
+        .badge {
+            background: rgba(255,255,255,0.12);
+            padding: 0.3rem 1rem;
+            border-radius: 40px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            backdrop-filter: blur(4px);
+        }
+
+        /* Navegação por abas */
+        .experiment-tabs {
+            background: white;
+            padding: 0.75rem 1.5rem;
+            display: flex;
+            justify-content: center;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            border-bottom: 1px solid #e2e8f0;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+        }
+
+        .tab-btn {
+            background: #f1f5f9;
+            border: none;
+            padding: 0.6rem 1.2rem;
+            border-radius: 40px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.85rem;
+            transition: all 0.2s;
+            color: #334155;
+            font-family: inherit;
+        }
+
+        .tab-btn:hover {
+            background: #e2e8f0;
+            transform: translateY(-2px);
+        }
+
+        .tab-btn.active {
+            background: #2ecc71;
+            color: white;
+            box-shadow: 0 4px 12px rgba(46,204,113,0.3);
+        }
+
+        /* Container de cada experimento */
+        .exp-container {
+            display: none;
+            max-width: 1400px;
+            margin: 2rem auto;
+            padding: 0 1.5rem;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .exp-container.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Layout de duas colunas para teoria + simulação */
+        .two-columns {
+            display: flex;
+            gap: 2rem;
+            flex-wrap: wrap;
+        }
+
+        .theory-panel {
+            flex: 0 0 400px;
+            background: white;
+            border-radius: 24px;
+            padding: 1.8rem;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.06);
+            border-left: 5px solid;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .theory-panel:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 28px rgba(0,0,0,0.1);
+        }
+
+        .sim-panel {
+            flex: 1;
+            background: white;
+            border-radius: 24px;
+            padding: 1.8rem;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.06);
+        }
+
+        .theory-panel h3 {
+            margin-bottom: 1.2rem;
+            font-size: 1.4rem;
+        }
+
+        .theory-panel p {
+            line-height: 1.6;
+            margin-bottom: 1rem;
+            text-align: justify;
+        }
+
+        .problem-text {
+            font-size: 0.95em;
+            line-height: 1.6;
+            text-align: justify;
+        }
+
+        .highlight-problem {
+            background-color: #f8f9fa;
+            border: 2px solid;
+            padding: 15px;
+            border-radius: 12px;
+            margin: 15px 0;
+        }
+
+        .math-box {
+            background: #f8fafc;
+            padding: 1rem;
+            border-radius: 12px;
+            text-align: center;
+            margin: 1rem 0;
+            border: 1px dashed #cbd5e1;
+            font-family: 'Times New Roman', serif;
+        }
+
+        .question-box {
+            background-color: #e7f3ff;
+            border-radius: 12px;
+            padding: 12px;
+            margin-top: 15px;
+            border: 1px solid #b3d7ff;
+        }
+
+        .constante-box {
+            text-align: center;
+            margin: 20px 0;
+            padding: 10px;
+            background: #fff9db;
+            border-radius: 8px;
+            border: 1px solid #ffe066;
+        }
+
+        .analise-numerica-box {
+            margin-bottom: 15px;
+            text-align: left;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border: 1px solid #eee;
+            font-size: 0.95em;
+            line-height: 1.4;
+        }
+
+        .resumo-parametros {
+            background: #f9f9f9;
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            font-size: 0.9em;
+            text-align: left;
+            border-left: 4px solid #40c057;
+        }
+
+        .controls {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 12px;
+            border: 1px solid #dee2e6;
+            margin-bottom: 20px;
+        }
+
+        .btn-group {
+            margin: 15px 0;
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        button {
+            padding: 8px 18px;
+            border-radius: 40px;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: inherit;
+        }
+
+        button:active {
+            transform: scale(0.96);
+        }
+
+        canvas {
+            border-radius: 16px;
+            background: #fff;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            display: block;
+            margin: 0 auto;
+            border: 1px solid #e2e8f0;
+        }
+
+        .counters {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            font-size: 1.1em;
+            font-weight: bold;
+            margin-top: 1rem;
+        }
+
+        .counter-box {
+            background: #e9ecef;
+            padding: 10px 20px;
+            border-radius: 12px;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 15px;
+            background: #f1f3f5;
+            padding: 15px;
+            border-radius: 12px;
+        }
+
+        .stat-val {
+            font-size: 1.2em;
+            font-weight: bold;
+            display: block;
+        }
+
+        .coin-display {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+            min-height: 200px;
+            max-height: 350px;
+            overflow-y: auto;
+            padding: 20px;
+            border: 2px solid #eee;
+            border-radius: 16px;
+            margin-bottom: 20px;
+            background-color: #fafafa;
+        }
+
+        .coin {
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 0.75em;
+            color: white;
+            animation: flip 0.4s ease-out;
+        }
+
+        @keyframes flip {
+            from { transform: scale(0); }
+            to { transform: scale(1); }
+        }
+
+        .cara { background-color: #ffc107; color: #333; border: 2px solid #e0a800; }
+        .coroa { background-color: #6c757d; border: 2px solid #5a6268; }
+
+        .footer {
+            text-align: center;
+            padding: 2rem;
+            background: #f8fafc;
+            margin-top: 2rem;
+            border-top: 1px solid #e2e8f0;
+            font-size: 0.85rem;
+            color: #64748b;
+        }
+
+        @media (max-width: 1000px) {
+            .two-columns {
+                flex-direction: column;
+            }
+            .theory-panel {
+                flex: auto;
+            }
+        }
+
+        .running {
+            background-color: #ff922b !important;
+            color: white !important;
+        }
+
+        .active-btn {
+            background: #2ecc71;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+
+<div class="main-header">
+    <h1>🧪 O Problema da Agulha de Buffon</h1>
+    <p>Uma jornada interativa da geometria à constante π — 7 experimentos completos</p>
+    <div class="badge-strip">
+        <span class="badge">📐 Georges-Louis Leclerc (1777)</span>
+        <span class="badge">🎲 Linearidade da Esperança</span>
+        <span class="badge">🔢 Método de Monte Carlo</span>
+        <span class="badge">⚪ Círculo de Barbier</span>
+    </div>
+</div>
+
+<div class="experiment-tabs" id="tabBar">
+    <button class="tab-btn active" data-exp="exp1">📖 1. Introdução & π</button>
+    <button class="tab-btn" data-exp="exp2">🎲 2. Esperança (Moedas)</button>
+    <button class="tab-btn" data-exp="exp3">📏 3. Agulhas & Linearidade</button>
+    <button class="tab-btn" data-exp="exp4">🔺 4. Polígonos & Aditividade</button>
+    <button class="tab-btn" data-exp="exp5">⚪ 5. Círculo de Barbier</button>
+    <button class="tab-btn" data-exp="exp6">📐 6. Desigualdade de Arquimedes</button>
+    <button class="tab-btn" data-exp="exp7">🔄 7. Regra de Três Geométrica</button>
+</div>
+
+<!-- ===================== EXPERIMENTO 1 (COMPLETO) ===================== -->
+<div id="exp1" class="exp-container active">
+    <div class="two-columns">
+        <div class="theory-panel" style="border-left-color: #2ecc71;">
+            <h3>Georges-Louis Leclerc, Conde de Buffon (1707–1788)</h3>
+            <div class="problem-text">
+                <p>Em 1777, o naturalista francês Georges-Louis Leclerc propôs um problema que unia geometria e probabilidade de uma forma surpreendente.</p>
+                <p>A resposta envolve uma constante matemática fundamental: $\pi$.</p>
+                <div class="math-box">$$P(\text{cruzar}) = \frac{2\ell}{\pi d}$$</div>
+                <p>Esta fórmula simples abriu caminho para o método de Monte Carlo, permitindo estimar o valor de $\pi$ através de experimentos repetidos.</p>
+                <p>A base teórica desse experimento reside na <strong>Linearidade da Esperança</strong>, que mostra que o número esperado de cruzamentos é proporcional ao comprimento da agulha ($E(\ell) = k \cdot \ell$, onde $k = 2/\pi d$).</p>
+                <p style="font-weight: bold; color: #2ecc71; text-align: center; margin-top: 20px;">
+                    Mas de onde vem esse $\pi$? Como a geometria se transforma nessa fórmula? Prepare-se, pois vamos demonstrar passo a passo toda a matemática por trás dessa constante oculta a seguir!
+                </p>
+            </div>
+        </div>
+        <div class="sim-panel">
+            <h1 style="color: #2c3e50; text-align:center; font-size:1.6rem;">O Problema de Buffon</h1>
+            <div class="controls">
+                <div class="highlight-problem" style="border-color:#2ecc71; text-align: justify; margin-bottom: 20px;">
+                    <strong>O Problema:</strong> Considere uma superfície plana com linhas paralelas desenhadas a uma distância fixa $d$ umas das outras. Se lançarmos aleatoriamente uma agulha de comprimento $\ell$ (onde $\ell \le d$) sobre essa superfície, qual é a probabilidade de a agulha cruzar uma das linhas?
+                </div>
+                <button id="dropButton" style="background:#2ecc71; color:white;">Lançar uma Agulha</button>
+            </div>
+            <div style="position: relative; text-align:center;">
+                <canvas id="simCanvas" width="600" height="400" style="border:2px solid #333; border-radius:12px;"></canvas>
+            </div>
+            <div class="counters">
+                <div class="counter-box">Total ($N$): <span id="totalN" class="total-count" style="color:#007bff;">0</span></div>
+                <div class="counter-box">Cruzamentos ($C$): <span id="countC" class="cross-count" style="color:#dc3545;">0</span></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ===================== EXPERIMENTO 2 (COMPLETO) ===================== -->
+<div id="exp2" class="exp-container">
+    <div class="two-columns">
+        <div class="theory-panel" style="border-left-color: #007bff;">
+            <h3>O que você espera que aconteça?</h3>
+            <div class="problem-text">
+                <p>A <b>Esperança Matemática</b> nada mais é do que o seu "palpite educado".</p>
+                <div class="question-box">
+                    <strong>Pense rápido:</strong> 
+                    <br>• Se você jogar <b>10 moedas</b>, quantas devem sair "Cara"? (Provavelmente 5).
+                    <br>• E se você jogar <b>100 moedas</b>? (Esperamos 50).
+                </div>
+                <div class="highlight-problem" style="border-color:#007bff;">
+                    <strong>A Intuição:</strong> Percebeu que se aumentarmos o número de lançamentos em 10x, o resultado que esperamos também aumenta 10x? Isso é a <b>esperança aumentando proporcionalmente</b>.
+                </div>
+                <p>Se chamarmos o número de lançamentos de $N$ e a chance de sair cara de $P$ (que é $0,5$ ou $50\%$), a conta é simples:</p>
+                <div class="math-box">$$E = N \times P$$</div>
+                <p>Note que no mundo real o resultado pode variar um pouco, mas a esperança é o "norte" do experimento.</p>
+            </div>
+        </div>
+        <div class="sim-panel">
+            <h1 style="text-align:center;">Simulador de Esperança</h1>
+            <div class="controls" style="display: flex; justify-content: center; gap: 10px;">
+                <button onclick="toss(1)" style="background:#007bff; color:white;">Lançar 1</button>
+                <button onclick="toss(10)" style="background:#007bff; color:white;">Lançar 10</button>
+                <button onclick="toss(100)" style="background:#007bff; color:white;">Lançar 100</button>
+                <button onclick="reset()" style="background:#6c757d; color:white;">Resetar</button>
+            </div>
+            <div id="coinArea" class="coin-display"></div>
+            <div class="counters">
+                <div class="counter-box">Lançamentos ($N$): <span id="totalN2">0</span></div>
+                <div class="counter-box">Caras: <span id="countCara" style="color:#d39e00;">0</span></div>
+                <div class="counter-box">Esperado ($E$): <span id="expectedE" style="color:#007bff;">0</span></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ===================== EXPERIMENTO 3 (COMPLETO) ===================== -->
+<div id="exp3" class="exp-container">
+    <div class="two-columns">
+        <div class="theory-panel" style="border-left-color: #28a745;">
+            <h3>Passo 1: Esperança e a Agulha</h3>
+            <p>Ao lançarmos uma agulha sobre as linhas, a esperança matemática representa o número médio esperado de cruzamentos em longo prazo. No caso das <b>agulhas curtas</b> ($\ell \le d$), esse valor coincide exatamente com a probabilidade de haver um cruzamento.</p>
+            <p>A característica mais poderosa dessa ferramenta é que ela é <b>linear</b>: o impacto de cada parte da agulha se soma de forma independente ao total, não importando se a agulha é reta, dobrada ou dividida em pedaços.</p>
+            <div class="math-box">
+                <b>Linearidade da Esperança:</b>
+                $$E[X + Y] = E[X] + E[Y]$$
+                $$E[cX] = cE[X]$$
+            </div>
+            <p>Isso significa que se dividirmos uma agulha de comprimento $\ell$ em duas partes, $x$ e $y$, o número esperado de cruzamentos da agulha inteira é simplesmente a soma das esperanças de suas partes: $E(\ell) = E(x) + E(y)$.</p>
+            <p>Essa propriedade garante que o número esperado de cruzamentos seja sempre <b>proporcional</b> ao comprimento $\ell$ da agulha.</p>
+            <div class="constante-box">
+                <div style="font-weight: bold; margin-bottom: 10px;">✨ A Constante Escondida:</div>
+                A linearidade revela que existe uma <b>constante de proporcionalidade $k$</b> tal que:
+                <div style="font-size: 1.2em; margin-top: 10px;">$$E(\ell) = k \cdot \ell$$</div>
+            </div>
+        </div>
+        <div class="sim-panel">
+            <h3 style="color: #40c057; text-align:center;">Experimento de Buffon ($d = 10$ cm)</h3>
+            <div class="resumo-parametros">
+                <strong>$d$ (Distância):</strong> Espaçamento entre as linhas paralelas (fixo em 10 cm).<br>
+                <strong>$\ell$ (Comprimento):</strong> Medida da agulha lançada (2 cm, 3 cm ou 5 cm).
+            </div>
+            <div class="analise-numerica-box">
+                No simulador, você verá que a probabilidade da agulha de 5 cm converge para aproximadamente <b>31,83%</b>. O objetivo é testar individualmente as probabilidades $P(2)$ e $P(3)$ e observar que a probabilidade total para 5 cm respeita a soma $P(5) = P(3+2) = P(2) + P(3)$, validando na prática que a esperança total é a soma das esperanças das partes.
+            </div>
+            <canvas id="canvasExp3" width="600" height="350"></canvas>
+            <div class="btn-group">
+                <span>Comprimento ($\ell$):</span>
+                <button id="b2" onclick="setNeedle(2, 'b2')">2 cm</button>
+                <button id="b3" onclick="setNeedle(3, 'b3')">3 cm</button>
+                <button id="b5" class="active" onclick="setNeedle(5, 'b5')">5 cm</button>
+            </div>
+            <div class="btn-group">
+                <button onclick="drop(100)" style="background: #40c057; color: white;">+100 Agulhas</button>
+                <button onclick="drop(1000)" style="background: #40c057; color: white;">+1000 Agulhas</button>
+                <button id="btnAuto" onclick="toggleAuto()" style="background: #5c7cfa; color: white; min-width: 160px;">Iniciar Automático</button>
+                <button onclick="resetExp3()" style="background: #fa5252; color: white;">Reiniciar</button>
+            </div>
+            <div class="stats">
+                <div>Total ($N$): <span id="tn" class="stat-val">0</span></div>
+                <div>Cruzamentos ($C$): <span id="tc" class="stat-val" style="color: #fa5252;">0</span></div>
+                <div class="prob-display">
+                    Probabilidade Experimental ($C/N$): 
+                    <span id="prob-res" class="stat-val" style="color: #28a745; font-size: 1.8em;">0.00%</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ===================== EXPERIMENTO 4 (COMPLETO) ===================== -->
+<div id="exp4" class="exp-container">
+    <div class="two-columns">
+        <div class="sim-panel">
+            <h3 style="color: #5c7cfa; text-align:center;">Experimento de Buffon: Polígonos ($d = 10$ cm)</h3>
+            <div class="resumo-parametros">
+                <strong>$d$ (Distância):</strong> Espaçamento entre as linhas (10 cm).<br>
+                <strong>Objeto:</strong> Hexágono Regular de lado $a$.<br>
+                <strong>Comprimento total:</strong> Perímetro do hexágono ($6 \times a$).
+            </div>
+            <canvas id="canvasExp4" width="600" height="350"></canvas>
+            <div class="btn-group">
+                <span>Lado do Hexágono ($a$):</span>
+                <button id="h2" onclick="setShape(2, 'h2')">2 cm</button>
+                <button id="h3" onclick="setShape(3, 'h3')">3 cm</button>
+                <button id="h5" class="active" onclick="setShape(5, 'h5')">5 cm</button>
+            </div>
+            <div class="btn-group">
+                <button onclick="dropPoly(100)" style="background: #40c057; color: white;">+100 Polígonos</button>
+                <button onclick="dropPoly(1000)" style="background: #40c057; color: white;">+1000 Polígonos</button>
+                <button id="btnAutoPoly" onclick="toggleAutoPoly()" style="background: #5c7cfa; color: white; min-width: 160px;">Iniciar Automático</button>
+                <button onclick="resetExp4()" style="background: #fa5252; color: white;">Reiniciar</button>
+            </div>
+            <div class="stats">
+                <div>Total ($N$): <span id="tn4" class="stat-val">0</span></div>
+                <div>Cruzamentos ($C$): <span id="tc4" class="stat-val" style="color: #fa5252;">0</span></div>
+                <div class="prob-display">
+                    Esperança de Cruzamentos ($E = C/N$): 
+                    <span id="prob-res4" class="stat-val" style="color: #5c7cfa; font-size: 1.8em;">0.00</span>
+                </div>
+            </div>
+        </div>
+        <div class="theory-panel" style="border-left-color: #5c7cfa;">
+            <h3>A Linearidade nos Polígonos</h3>
+            <p>A <b>Linearidade da Esperança</b> garante que a média de cruzamentos de um objeto é a soma das médias de suas partes, independentemente da forma.</p>
+            <div class="math-box">
+                <b>1. Propriedade Aditiva:</b>
+                $$E[X + Y] = E[X] + E[Y]$$
+                <b>2. Homogeneidade:</b>
+                $$E[cX] = cE[X]$$
+            </div>
+            <p>A esperança de um hexágono de lado $a$, denotada por $E(H_a)$, é a soma das esperanças de cada um de seus 6 lados. Logo, pela Homogeneidade: <b>$E(H_a) = 6 \cdot E(a)$</b>.</p>
+            <div class="highlight-problem" style="border-color:#5c7cfa;">
+                Comparação: Agulhas vs. Hexágonos
+            </div>
+            <p><i>Nota 1: Os valores de $E(2)$, $E(3)$ e $E(5)$ abaixo são baseados nos resultados obtidos na simulação anterior das agulhas retas.</i></p>
+            <p><i>Nota 2: Os valores de $E(H_2)$, $E(H_3)$ e $E(H_5)$ podem ser testados experimentalmente no simulador ao lado.</i></p>
+            <ul>
+                <li>$E(2) \approx 0,1273 \implies E(H_2) = 6 \cdot E(2) \approx 0,7639$</li>
+                <li>$E(3) \approx 0,1910 \implies E(H_3) = 6 \cdot E(3) \approx 1,1459$</li>
+                <li>$E(5) \approx 0,3183 \implies E(H_5) = 6 \cdot E(5) \approx 1,9099$</li>
+            </ul>
+            <p>Como o perímetro de um hexágono de lado 5 (30 cm) é a soma dos perímetros dos hexágonos de lado 2 (12 cm) e lado 3 (18 cm), temos:</p>
+            <p style="text-align: center; font-weight: bold;">$E(H_5) = E(H_2) + E(H_3)$</p>
+            <p style="text-align: center;">$0,7639 + 1,1459 \approx 1,9098$</p>
+            <p>A simulação confirma que a esperança do polígono maior é a soma das partes (Aditividade) e o múltiplo do lado (Homogeneidade).</p>
+        </div>
+    </div>
+</div>
+
+<!-- ===================== EXPERIMENTO 5 (COMPLETO) ===================== -->
+<div id="exp5" class="exp-container">
+    <div class="two-columns">
+        <div class="sim-panel">
+            <h3 style="text-align:center;">O Círculo de Barbier ($d = 2r$)</h3>
+            <p style="text-align:center;">A distância entre as linhas é exatamente o diâmetro do círculo.</p>
+            <canvas id="canvasExp5" width="500" height="400"></canvas>
+            <div class="control-group" style="margin: 20px 0; text-align:center;">
+                <button id="dropCircleBtn" onclick="dropCircle()" style="background:#9c27b0; color:white;">Lançar Círculo</button>
+                <button onclick="resetCircle()" style="background:#666; color:white; margin-left: 10px;">Limpar</button>
+            </div>
+            <div class="counter-display" style="text-align:center; font-size:1.4rem; font-weight:bold;">
+                Cruzamentos: <span id="circleCross">0</span>
+            </div>
+        </div>
+        <div class="theory-panel" style="border-left-color: #9c27b0;">
+            <h3>A "agulha" que é um círculo perfeito</h3>
+            <p>A chave para a solução de Barbier para o problema da agulha de Buffon é considerar uma agulha que é um círculo perfeito C de diâmetro d, que tem comprimento x = dπ. Tal agulha, se deixada cair sobre papel pautado, produz exatamente duas interseções, sempre!</p>
+            <div class="math-box">
+                <b>Propriedade do Círculo:</b><br>
+                Número de cruzamentos ($C$) = 2
+            </div>
+            <p>Não importa a posição horizontal ou vertical em que o círculo caia, ele sempre cortará as linhas em exatamente <span style="color:#d32f2f; font-weight:bold;">dois pontos</span> (ou tocará tangencialmente em dois pontos que contam como um cruzamento duplo).</p>
+            <p><b>A Lógica Aditiva:</b></p>
+            <p>Se o círculo tem um comprimento $L = \pi d$ e ele sempre cruza 2 vezes, a esperança de cruzamentos por unidade de comprimento é constante. Isso permite estender a lógica para qualquer "macarrão" ou linha curva: o que importa para a esperança não é a forma, mas o comprimento total do fio jogado.</p>
+            <p><i>Nota: No simulador ao lado, observe que cada novo círculo lançado sempre marcará 2 pontos de interseção (indicados em vermelho).</i></p>
+        </div>
+    </div>
+</div>
+
+<!-- ===================== EXPERIMENTO 6 (COMPLETO) ===================== -->
+<div id="exp6" class="exp-container">
+    <div class="two-columns">
+        <div class="sim-panel">
+            <h3 style="text-align:center;">Simulação: Método de Exaustão (Raio $r$)</h3>
+            <div style="display: flex; justify-content: center; gap: 20px; margin-bottom: 10px; font-weight: bold;">
+                <div><span style="color: #fa5252;">●</span> Polígono Inscrito $P_n$</div>
+                <div><span style="color: #228be6;">●</span> Polígono Circunscrito $P^n$</div>
+            </div>
+            <canvas id="canvasExp6" width="400" height="400"></canvas>
+            <div class="control-group" style="margin-top:20px;">
+                <label>Número de Lados ($n$): <span id="nLabel6" style="color:#e67e22; font-weight:bold;">6</span></label>
+                <input type="range" id="nSlider6" min="3" max="200" value="6" style="width:100%;">
+            </div>
+        </div>
+        <div class="theory-panel" style="border-left-color: #e67e22;">
+            <h3>1. O "Sanduíche" Geométrico</h3>
+            <p>Imagine um círculo de diâmetro $d$. Queremos descobrir quantas vezes ele cruza as linhas de um papel pautado onde o espaço entre as linhas também é $d$.</p>
+            <p><b>Polígono Inscrito ($P_n$):</b> É um polígono que fica "dentro" do círculo. Como ele está por dentro, qualquer linha que o toque obrigatoriamente tem que passar pelo círculo primeiro.</p>
+            <p><b>Polígono Circunscrito ($P^n$):</b> É um polígono que fica "por fora", abraçando o círculo. Qualquer linha que toque o círculo obrigatoriamente tocará esse polígono maior.</p>
+            <p>Essa relação cria uma desigualdade: o número de cruzamentos do polígono interno será sempre menor ou igual ao do círculo, que por sua vez será menor ou igual ao do polígono externo:</p>
+            <div class="math-box">$$E(P_n) \le E(C) \le E(P^n)$$</div>
+            <h3>2. A Propriedade dos Polígonos</h3>
+            <p>Sabemos, pela Linearidade da Esperança, que o número esperado de cruzamentos de qualquer forma feita de segmentos retos (polígonos) é sempre uma constante $c$ multiplicada pelo seu comprimento total ($\ell$).</p>
+            <p>Para o polígono de dentro: $E(P_n) = c \cdot \ell(P_n)$.</p>
+            <p>Para o polígono de fora: $E(P^n) = c \cdot \ell(P^n)$.</p>
+            <p>Para o círculo ($C$): Barbier mostrou que um círculo de diâmetro $d$ sempre cruza as linhas exatamente 2 vezes, não importa onde caia. Substituindo esses valores na nossa desigualdade original, temos:</p>
+            <div class="math-box">$$c \cdot \ell(P_n) \le 2 \le c \cdot \ell(P^n)$$</div>
+            <h3>3. O Limite e o Surgimento do $\pi$</h3>
+            <p>À medida que aumentamos o número de lados desses polígonos ($n \rightarrow \infty$), eles começam a se transformar no próprio círculo.</p>
+            <p>O comprimento (perímetro) de ambos os polígonos tende ao comprimento da circunferência: $d\pi$. Portanto, a desigualdade fica "espremida":</p>
+            <div class="math-box">$$c \cdot d\pi \le 2 \le c \cdot d\pi$$</div>
+            <p>Para que isso seja verdade, a única opção é que $c \cdot d\pi$ seja exatamente igual a 2.</p>
+        </div>
+    </div>
+</div>
+
+<!-- ===================== EXPERIMENTO 7 (COMPLETO) ===================== -->
+<div id="exp7" class="exp-container">
+    <div class="two-columns">
+        <div class="sim-panel">
+            <h3 style="text-align:center;">Simulador: Gênese do Círculo de Barbier</h3>
+            <p style="text-align:center;">Parâmetros: $d = 120\text{px}$ | Raio $r = d$ | $L = 2\pi r = 2\pi d$</p>
+            <canvas id="canvasExp7" width="600" height="700"></canvas>
+            <div class="control-group" style="margin-top:20px;">
+                <label>Número de Pedaços ($n$): <span id="levelLabel7" style="color:#ff922b; font-weight:bold;">1</span></label>
+                <input type="range" id="morphSlider" min="1" max="100" value="1" step="1" style="width:100%;">
+                <p>Estado: <b id="shapeDesc7" style="color: #e67e22;">Agulha Vertical Inicial</b></p>
+            </div>
+        </div>
+        <div class="theory-panel" style="border-left-color: #ff922b;">
+            <h3>A Regra de Três Geométrica</h3>
+            <p>Em vez de uma agulha reta, Barbier considerou um círculo de diâmetro $d$. O comprimento (perímetro) desse círculo é $L = \pi d$.</p>
+            <p>Como o diâmetro é exatamente a distância entre as linhas, não importa onde o círculo caia, ele sempre cruzará as linhas em exatamente dois pontos.</p>
+            <p>Usando a <b>Linearidade da Esperança</b>, o número esperado de cruzamentos $E$ para qualquer forma é proporcional ao seu comprimento: $E = c\ell$. Para o círculo: $2 = c(\pi d)$, o que nos dá a constante $c = \frac{2}{\pi d}$.</p>
+            <p>Agora juntamos as duas ideias:</p>
+            <ul>
+                <li>Um objeto de comprimento $\pi d$ (o círculo) gera sempre 2 cruzamentos.</li>
+                <li>Uma agulha de comprimento $\ell$ vai gerar $E$ cruzamentos.</li>
+            </ul>
+            <div class="math-box">
+                $$\frac{\text{Cruzamentos da Agulha}(E)}{\text{Comprimento da Agulha}(\ell)} = \frac{\text{Cruzamentos do Círculo}(2)}{\text{Comprimento do Círculo}(\pi d)}$$
+            </div>
+            <p>Isolando o $E$, chegamos à fórmula:</p>
+            <div class="math-box">$$E = \frac{2\ell}{\pi d}$$</div>
+            <p><small><b>Nota:</b> Como uma agulha curta só pode cruzar uma vez (ou nenhuma), $E$ é numericamente igual à probabilidade $p$.</small></p>
+        </div>
+    </div>
+</div>
+
+<div class="footer">
+    <p>Laboratório interativo baseado no Problema de Buffon | Linearidade da Esperança | Círculo de Barbier | π ≈ 3.14159...</p>
+    <p style="font-size:0.75rem;">Experimentos completos preservando todo o conteúdo original — demonstração didática unificada</p>
+</div>
+
+<script>
+    // ===================== NAVEGAÇÃO ENTRE ABAS =====================
+    const containers = document.querySelectorAll('.exp-container');
+    const tabBtns = document.querySelectorAll('.tab-btn');
+    tabBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+            const expId = btn.dataset.exp;
+            containers.forEach(cont => cont.classList.remove('active'));
+            document.getElementById(expId).classList.add('active');
+            tabBtns.forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            if (window.MathJax) MathJax.typeset();
+        });
+    });
+
+    // ===================== EXPERIMENTO 1 =====================
+    const canvas = document.getElementById('simCanvas');
+    const ctx = canvas.getContext('2d');
+    const D = 80, L = D * 0.8;
+    let totalN_exp1 = 0, countC_exp1 = 0, isAnimating = false, currentNeedle = null;
+
+    function drawLines() {
+        ctx.clearRect(0, 0, 600, 400);
+        ctx.strokeStyle = '#bdc3c7';
+        ctx.lineWidth = 2;
+        for (let y = D/2; y < 600; y += D) {
+            ctx.beginPath();
+            ctx.moveTo(y, 0);
+            ctx.lineTo(y, 400);
+            ctx.stroke();
+        }
+    }
+
+    function updateCountersExp1() {
+        document.getElementById('totalN').innerText = totalN_exp1;
+        document.getElementById('countC').innerText = countC_exp1;
+    }
+
+    function dropNeedle() {
+        if (isAnimating) return;
+        isAnimating = true;
+        document.getElementById('dropButton').disabled = true;
+        totalN_exp1++;
+        updateCountersExp1();
+        const targetX = L/2 + Math.random() * (600 - L);
+        const targetY = L/2 + Math.random() * (400 - L);
+        const targetAngle = Math.random() * Math.PI;
+        currentNeedle = { x: targetX, y: -50, angle: 0, targetX, targetY, targetAngle, speedY: 5 + Math.random() * 5, spin: (Math.random() - 0.5) * 0.3 };
+        requestAnimationFrame(animateNeedle);
+    }
+
+    function animateNeedle() {
+        if (!currentNeedle) return;
+        currentNeedle.y += currentNeedle.speedY;
+        currentNeedle.angle += currentNeedle.spin;
+        drawLines();
+        drawSingleNeedle(currentNeedle.x, currentNeedle.y, currentNeedle.angle, 'rgba(52, 73, 94, 0.8)');
+        if (currentNeedle.y >= currentNeedle.targetY) {
+            currentNeedle.y = currentNeedle.targetY;
+            currentNeedle.angle = currentNeedle.targetAngle;
+            drawLines();
+            const crossed = checkCrossing(currentNeedle.x, currentNeedle.y, currentNeedle.angle);
+            if (crossed) { countC_exp1++; updateCountersExp1(); drawSingleNeedle(currentNeedle.x, currentNeedle.y, currentNeedle.angle, '#dc3545', 3); }
+            else drawSingleNeedle(currentNeedle.x, currentNeedle.y, currentNeedle.angle, '#34495e', 2.5);
+            currentNeedle = null; isAnimating = false; document.getElementById('dropButton').disabled = false;
+        } else requestAnimationFrame(animateNeedle);
+    }
+
+    function drawSingleNeedle(x, y, angle, color, lineWidth = 2) {
+        ctx.strokeStyle = color; ctx.lineWidth = lineWidth; ctx.lineCap = 'round';
+        const x1 = x - (L / 2) * Math.cos(angle), y1 = y - (L / 2) * Math.sin(angle);
+        const x2 = x + (L / 2) * Math.cos(angle), y2 = y + (L / 2) * Math.sin(angle);
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    }
+
+    function checkCrossing(x, y, angle) {
+        const x1 = x - (L / 2) * Math.cos(angle), x2 = x + (L / 2) * Math.cos(angle);
+        return Math.floor((Math.min(x1, x2) - D/2) / D) !== Math.floor((Math.max(x1, x2) - D/2) / D);
+    }
+
+    document.getElementById('dropButton').addEventListener('click', dropNeedle);
+    drawLines();
+
+    // ===================== EXPERIMENTO 2 =====================
+    let totalN2 = 0, countCara2 = 0, countCoroa2 = 0;
+    function toss(amount) {
+        const coinArea = document.getElementById('coinArea');
+        if (amount >= 100) coinArea.innerHTML = '';
+        for (let i = 0; i < amount; i++) {
+            totalN2++;
+            const isCara = Math.random() < 0.5;
+            if (isCara) countCara2++;
+            else countCoroa2++;
+            if (amount <= 100) {
+                const coin = document.createElement('div');
+                coin.className = `coin ${isCara ? 'cara' : 'coroa'}`;
+                coin.innerText = isCara ? 'K' : 'X';
+                coinArea.appendChild(coin);
+            }
+        }
+        if (amount >= 100) {
+            const msg = document.createElement('div');
+            msg.style.width = "100%"; msg.style.padding = "20px";
+            msg.innerHTML = "<strong>+ 100 moedas lançadas!</strong>";
+            coinArea.appendChild(msg);
+        }
+        updateDisplayExp2();
+        coinArea.scrollTop = coinArea.scrollHeight;
+    }
+    function updateDisplayExp2() {
+        document.getElementById('totalN2').innerText = totalN2;
+        document.getElementById('countCara').innerText = countCara2;
+        document.getElementById('expectedE').innerText = (totalN2 * 0.5).toFixed(1);
+    }
+    function reset() { totalN2 = 0; countCara2 = 0; countCoroa2 = 0; document.getElementById('coinArea').innerHTML = ''; updateDisplayExp2(); }
+
+    // ===================== EXPERIMENTO 3 =====================
+    let N3 = 0, C3 = 0, autoInterval = null, L3 = 40;
+    const DIST3 = 80, canvas3 = document.getElementById('canvasExp3'), ctx3 = canvas3.getContext('2d');
+    function drawBoard3() { ctx3.clearRect(0,0,600,350); ctx3.strokeStyle="#dee2e6"; for(let y=0;y<=350;y+=DIST3){ ctx3.beginPath(); ctx3.moveTo(0,y); ctx3.lineTo(600,y); ctx3.stroke(); } }
+    function setNeedle(cm, id) { L3 = (cm/10) * DIST3; document.querySelectorAll('#exp3 button[id^=b]').forEach(b=>b.classList.remove('active')); document.getElementById(id).classList.add('active'); resetExp3(); }
+    function drop(count) { if(N3%5000<count) drawBoard3(); for(let i=0;i<count;i++){ let x=Math.random()*600, y=Math.random()*350, theta=Math.random()*Math.PI; let y1=y-(L3/2)*Math.sin(theta), y2=y+(L3/2)*Math.sin(theta); let crossed=Math.floor(y1/DIST3)!==Math.floor(y2/DIST3); if(crossed) C3++; N3++; if(count<=1000||i%15===0){ ctx3.beginPath(); ctx3.lineWidth=0.8; ctx3.strokeStyle=crossed?"rgba(250,82,82,0.6)":"rgba(0,0,0,0.1)"; ctx3.moveTo(x-(L3/2)*Math.cos(theta),y1); ctx3.lineTo(x+(L3/2)*Math.cos(theta),y2); ctx3.stroke(); } } updateExp3(); }
+    function updateExp3(){ document.getElementById('tn').innerText=N3; document.getElementById('tc').innerText=C3; if(N3>0) document.getElementById('prob-res').innerText=((C3/N3)*100).toFixed(2)+"%"; }
+    function toggleAuto(){ const btn=document.getElementById('btnAuto'); if(autoInterval){ clearInterval(autoInterval); autoInterval=null; btn.innerText="Iniciar Automático"; btn.classList.remove('running'); } else { btn.innerText="Pausar Automático"; btn.classList.add('running'); autoInterval=setInterval(()=>drop(200),50); } }
+    function resetExp3(){ if(autoInterval) toggleAuto(); N3=0; C3=0; drawBoard3(); updateExp3(); document.getElementById('prob-res').innerText="0.00%"; }
+    drawBoard3();
+
+    // ===================== EXPERIMENTO 4 =====================
+    let N4 = 0, C4 = 0, autoPoly = null, sideA = 5, DIST4 = 80, canvas4 = document.getElementById('canvasExp4'), ctx4 = canvas4.getContext('2d');
+    function drawBoard4() { ctx4.clearRect(0,0,600,350); ctx4.strokeStyle="#dee2e6"; for(let y=0;y<=350;y+=DIST4){ ctx4.beginPath(); ctx4.moveTo(0,y); ctx4.lineTo(600,y); ctx4.stroke(); } }
+    function setShape(a, id) { sideA = a; document.querySelectorAll('#exp4 button[id^=h]').forEach(b=>b.classList.remove('active')); document.getElementById(id).classList.add('active'); resetExp4(); }
+    function dropPoly(cnt) { if(N4%3000<cnt) drawBoard4(); const rPixels = (sideA/10)*DIST4; for(let i=0;i<cnt;i++){ let cx=Math.random()*600, cy=Math.random()*350, angle=Math.random()*Math.PI; let pointsY=[]; for(let j=0;j<6;j++) pointsY.push(cy + rPixels * Math.sin(angle + j*Math.PI*2/6)); let inters=0; for(let j=0;j<6;j++) if(Math.floor(pointsY[j]/DIST4)!==Math.floor(pointsY[(j+1)%6]/DIST4)) inters++; C4+=inters; N4++; if(cnt<=500||i%25===0){ ctx4.beginPath(); ctx4.strokeStyle=inters>0?"rgba(250,82,82,0.6)":"rgba(92,124,250,0.3)"; for(let j=0;j<6;j++){ let theta=angle+j*Math.PI*2/6; let px=cx+rPixels*Math.cos(theta), py=cy+rPixels*Math.sin(theta); if(j===0) ctx4.moveTo(px,py); else ctx4.lineTo(px,py); } ctx4.closePath(); ctx4.stroke(); } } updateExp4(); }
+    function updateExp4(){ document.getElementById('tn4').innerText=N4; document.getElementById('tc4').innerText=C4; if(N4>0) document.getElementById('prob-res4').innerText=(C4/N4).toFixed(4); }
+    function toggleAutoPoly(){ const btn=document.getElementById('btnAutoPoly'); if(autoPoly){ clearInterval(autoPoly); autoPoly=null; btn.innerText="Iniciar Automático"; btn.classList.remove('running'); } else { btn.innerText="Pausar Automático"; btn.classList.add('running'); autoPoly=setInterval(()=>dropPoly(100),50); } }
+    function resetExp4(){ if(autoPoly) toggleAutoPoly(); N4=0; C4=0; drawBoard4(); updateExp4(); document.getElementById('prob-res4').innerText="0.00"; }
+    drawBoard4();
+
+    // ===================== EXPERIMENTO 5 =====================
+    const canvas5 = document.getElementById('canvasExp5'), ctx5 = canvas5.getContext('2d'), DIST5 = 100, radius5 = 50;
+    let animCircle = false;
+    function drawLines5() { ctx5.strokeStyle = "#ddd"; for (let y = 0; y <= 400; y += DIST5) { ctx5.beginPath(); ctx5.moveTo(0, y); ctx5.lineTo(500, y); ctx5.stroke(); } }
+    function dropCircle() { if(animCircle) return; animCircle=true; document.getElementById('dropCircleBtn').disabled=true; const targetX=Math.random()*(500-radius5*2)+radius5, targetY=Math.random()*(400-radius5*2)+radius5; let currentY=-radius5; function animate(){ ctx5.clearRect(0,0,500,400); drawLines5(); ctx5.beginPath(); ctx5.arc(targetX,currentY,radius5,0,Math.PI*2); ctx5.strokeStyle="rgba(156,39,176,0.6)"; ctx5.stroke(); if(currentY<targetY){ currentY+=7; requestAnimationFrame(animate); } else { finalizeCircle(targetX,targetY); } } animate(); }
+    function finalizeCircle(cx,cy){ let inters=0; for(let yLine=0;yLine<=400;yLine+=DIST5){ let dy=Math.abs(cy-yLine); if(dy<=radius5){ let dx=Math.sqrt(radius5*radius5-dy*dy); ctx5.fillStyle="red"; ctx5.beginPath(); ctx5.arc(cx-dx,yLine,4,0,Math.PI*2); ctx5.arc(cx+dx,yLine,4,0,Math.PI*2); ctx5.fill(); inters+=(dy===radius5)?1:2; } } document.getElementById('circleCross').innerText=inters; animCircle=false; document.getElementById('dropCircleBtn').disabled=false; }
+    function resetCircle() { if(animCircle) return; ctx5.clearRect(0,0,500,400); drawLines5(); document.getElementById('circleCross').innerText="0"; }
+    drawLines5();
+
+    // ===================== EXPERIMENTO 6 =====================
+    const canvas6 = document.getElementById('canvasExp6'), ctx6 = canvas6.getContext('2d'), cx6=200, cy6=200, R6=175;
+    function drawPolygons6(n){ ctx6.clearRect(0,0,400,400); ctx6.beginPath(); ctx6.arc(cx6,cy6,R6,0,2*Math.PI); ctx6.strokeStyle="#333"; ctx6.stroke(); ctx6.beginPath(); ctx6.strokeStyle="#fa5252"; for(let i=0;i<=n;i++){ let angle=i*2*Math.PI/n-Math.PI/2; let x=cx6+R6*Math.cos(angle), y=cy6+R6*Math.sin(angle); if(i===0) ctx6.moveTo(x,y); else ctx6.lineTo(x,y); } ctx6.stroke(); const radOut=R6/Math.cos(Math.PI/n); ctx6.beginPath(); ctx6.strokeStyle="#228be6"; ctx6.setLineDash([5,5]); for(let i=0;i<=n;i++){ let angle=i*2*Math.PI/n-Math.PI/2; let x=cx6+radOut*Math.cos(angle), y=cy6+radOut*Math.sin(angle); if(i===0) ctx6.moveTo(x,y); else ctx6.lineTo(x,y); } ctx6.stroke(); ctx6.setLineDash([]); }
+    const slider6 = document.getElementById('nSlider6'); const nLabel6 = document.getElementById('nLabel6'); slider6.addEventListener('input', (e)=>{ let v=e.target.value; nLabel6.innerText=v; drawPolygons6(parseInt(v)); }); drawPolygons6(6);
+
+    // ===================== EXPERIMENTO 7 =====================
+    const canvas7 = document.getElementById('canvasExp7'), ctx7 = canvas7.getContext('2d'), DIST7=120, radius7=DIST7, L7=2*Math.PI*radius7;
+    function drawBoard7(){ ctx7.strokeStyle="#eee"; for(let y=50;y<=700;y+=DIST7){ ctx7.beginPath(); ctx7.moveTo(0,y); ctx7.lineTo(600,y); ctx7.stroke(); } }
+    function updateMorph(val){ const n=parseInt(val); document.getElementById('levelLabel7').innerText=n; const desc=document.getElementById('shapeDesc7'); if(n===1) desc.innerText="Agulha Vertical Inicial"; else if(n===3) desc.innerText="Esboço de Triângulo"; else if(n===4) desc.innerText="Esboço de Quadrado"; else if(n<50) desc.innerText="Fragmentação Poligonal"; else desc.innerText="Círculo de Barbier Final"; drawMorph(n); }
+    function drawMorph(n){ ctx7.clearRect(0,0,600,700); drawBoard7(); const cx=300, cy=350; const needleL=(L7/n)*0.9; ctx7.strokeStyle="#ff922b"; ctx7.lineWidth=4; if(n===1){ ctx7.beginPath(); ctx7.moveTo(cx,cy-L7/2); ctx7.lineTo(cx,cy+L7/2); ctx7.stroke(); return; } for(let i=0;i<n;i++){ const angle=i*2*Math.PI/n-Math.PI/2; const midAngle=angle+Math.PI/n; const curX=cx+radius7*Math.cos(midAngle), curY=cy+radius7*Math.sin(midAngle); ctx7.save(); ctx7.translate(curX,curY); ctx7.rotate(midAngle+Math.PI/2); ctx7.beginPath(); ctx7.moveTo(-needleL/2,0); ctx7.lineTo(needleL/2,0); ctx7.stroke(); ctx7.restore(); } if(n>=90){ ctx7.fillStyle="red"; [cy-radius7,cy,cy+radius7].forEach(py=>{ ctx7.beginPath(); ctx7.arc(cx,py,7,0,2*Math.PI); ctx7.fill(); }); } }
+    const morphSlider = document.getElementById('morphSlider'); morphSlider.addEventListener('input',(e)=>updateMorph(e.target.value)); updateMorph(1);
+</script>
+</body>
+</html>
